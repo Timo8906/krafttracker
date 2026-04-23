@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KraftTracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #242424;
+    --border: #2e2e2e;
+    --text: #f0f0f0;
+    --muted: #888;
+    --accent: #e8ff47;
+    --accent-dim: rgba(232,255,71,0.12);
+    --push: #ff6b6b;
+    --pull: #4ecdc4;
+    --legs: #a8e063;
+    --upper: #ffd93d;
+    --optional: #c77dff;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    padding: 24px 24px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+  .logo span { color: var(--text); }
+
+  /* NAV */
+  nav {
+    display: flex;
+    gap: 8px;
+    padding: 20px 24px;
+  }
+  .nav-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 8px 20px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-btn.active {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+  }
+  .nav-btn:hover:not(.active) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* PAGES */
+  .page { display: none; padding: 0 24px 40px; }
+  .page.active { display: block; }
+
+  /* DAY SELECTOR */
+  .day-strip {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .day-strip::-webkit-scrollbar { display: none; }
+  .day-chip {
+    flex-shrink: 0;
+    padding: 10px 18px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .day-chip.active { background: var(--accent); color: #000; border-color: var(--accent); }
+  .day-chip.rest { opacity: 0.4; }
+  .day-chip:hover:not(.active):not(.rest) { border-color: var(--accent); color: var(--accent); }
+
+  /* DAY HEADER */
+  .day-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .day-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.2rem;
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+  .day-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 100px;
+    margin-top: 6px;
+  }
+  .day-goal {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .date-display {
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* WARMUP CARD */
+  .warmup-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .warmup-card strong { color: var(--text); font-size: 0.78rem; letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 6px; }
+  .warmup-card ul { padding-left: 14px; }
+  .warmup-card li { margin-bottom: 3px; }
+
+  /* EXERCISE CARD */
+  .exercise-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .exercise-card:focus-within { border-color: var(--accent); }
+  .exercise-header {
+    display: flex;
+    align-items: center;
+    padding: 14px 18px;
+    gap: 12px;
+  }
+  .ex-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    color: var(--accent);
+    width: 28px;
+    flex-shrink: 0;
+  }
+  .ex-info { flex: 1; }
+  .ex-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .ex-schema {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .ex-note {
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-style: italic;
+    margin-top: 2px;
+  }
+
+  /* SET ROWS */
+  .sets-area {
+    padding: 0 18px 14px;
+  }
+  .sets-header {
+    display: grid;
+    grid-template-columns: 40px 1fr 1fr 36px;
+    gap: 8px;
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    padding: 0 2px;
+  }
+  .set-row {
+    display: grid;
+    grid-template-columns: 40px 1fr 1fr 36px;
+    gap: 8px;
+    margin-bottom: 6px;
+    align-items: center;
+  }
+  .set-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .set-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    padding: 8px 10px;
+    width: 100%;
+    transition: border-color 0.2s;
+    text-align: center;
+  }
+  .set-input:focus { outline: none; border-color: var(--accent); }
+  .set-input::placeholder { color: #444; }
+  .del-set {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .del-set:hover { border-color: #ff6b6b; color: #ff6b6b; }
+  .add-set-btn {
+    background: none;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 7px;
+    width: 100%;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+    margin-top: 4px;
+  }
+  .add-set-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* SAVE BUTTON */
+  .save-bar {
+    position: sticky;
+    bottom: 20px;
+    display: flex;
+    justify-content: center;
+    margin-top: 24px;
+    z-index: 10;
+  }
+  .save-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 100px;
+    padding: 14px 40px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    cursor: pointer;
+    box-shadow: 0 4px 24px rgba(232,255,71,0.3);
+    transition: all 0.2s;
+  }
+  .save-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(232,255,71,0.4); }
+  .save-btn:active { transform: translateY(0); }
+
+  .toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--accent);
+    color: #000;
+    padding: 10px 24px;
+    border-radius: 100px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* REST DAY */
+  .rest-day {
+    text-align: center;
+    padding: 60px 20px;
+  }
+  .rest-day .icon { font-size: 3rem; margin-bottom: 16px; }
+  .rest-day h2 { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 2px; color: var(--muted); }
+  .rest-day p { color: var(--muted); margin-top: 8px; font-size: 0.9rem; }
+
+  /* =================== AUSWERTUNG =================== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 14px;
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .stat-label { font-size: 0.7rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 14px;
+    margin-top: 28px;
+  }
+
+  .ex-select-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .ex-filter-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    padding: 6px 14px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .ex-filter-btn.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+
+  /* CHART */
+  .chart-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 16px 12px;
+    margin-bottom: 16px;
+  }
+  .chart-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .chart-title span { color: var(--muted); font-size: 0.72rem; font-weight: 400; }
+  .chart-area {
+    position: relative;
+    height: 130px;
+    width: 100%;
+  }
+  canvas.chart-canvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
+  .no-data {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    padding: 40px 0;
+  }
+
+  /* HISTORY LIST */
+  .history-list { margin-top: 8px; }
+  .history-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+  .history-entry:last-child { border-bottom: none; }
+  .history-date { color: var(--muted); font-size: 0.78rem; }
+  .history-val { font-weight: 600; }
+  .history-detail { font-size: 0.75rem; color: var(--muted); }
+
+  .empty-state {
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--muted);
+  }
+  .empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .empty-state p { font-size: 0.85rem; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Kraft<span>Tracker</span></div>
+  <div style="font-size:0.75rem;color:var(--muted)" id="headerDate"></div>
+</header>
+
+<nav>
+  <button class="nav-btn active" onclick="showPage('training')">Training</button>
+  <button class="nav-btn" onclick="showPage('auswertung')">Auswertung</button>
+</nav>
+
+<!-- ============ TRAINING PAGE ============ -->
+<div class="page active" id="page-training">
+  <div class="day-strip" id="dayStrip"></div>
+  <div id="dayContent"></div>
+</div>
+
+<!-- ============ AUSWERTUNG PAGE ============ -->
+<div class="page" id="page-auswertung">
+  <div class="stats-grid" id="statsGrid"></div>
+  <div class="section-title">ÜBUNG AUSWÄHLEN</div>
+  <div class="ex-select-row" id="exFilterRow"></div>
+  <div id="chartArea"></div>
+</div>
+
+<div class="toast" id="toast">✓ Einheit gespeichert!</div>
+
+<script>
+// ============================================================
+//  DATA
+// ============================================================
+const DAYS = ['Mo','Di','Mi','Do','Fr','Sa','So'];
+const DAY_NAMES = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+
+const PLAN = {
+  0: {
+    label: 'PUSH', color: 'var(--push)', goal: 'Kraft & Hypertrophie',
+    warmup: ['5–8 Min locker rudern','1–2 leichte Aufwärmsätze Bankdrücken'],
+    exercises: [
+      { name: 'Kurzhantel-Bankdrücken', schema: '4× 6–10', note: 'schwer, sauber, letzte 1–2 Wdh anstrengend' },
+      { name: 'Schulterdrücken (KH)', schema: '3× 8–10' },
+      { name: 'Fliegende (KH/Gerät)', schema: '3× 10–12' },
+      { name: 'Seitheben', schema: '3× 12–15', note: 'langsam, keine Schwünge' },
+      { name: 'Trizepsdrücken (Kabel)', schema: '3× 10–12' },
+    ]
+  },
+  1: {
+    label: 'PULL', color: 'var(--pull)', goal: 'Rückenmasse & Haltung',
+    warmup: ['5 Min rudern locker'],
+    exercises: [
+      { name: 'Rudern (KH/Gerät)', schema: '4× 8–10' },
+      { name: 'Latzug / Zugmaschine', schema: '3× 8–12' },
+      { name: 'Reverse Flys / Face Pulls', schema: '3× 12–15' },
+      { name: 'Bizepscurls (KH)', schema: '3× 8–12' },
+      { name: 'Hammer Curls', schema: '2× 10–12' },
+    ]
+  },
+  2: {
+    label: 'BEINE + CORE', color: 'var(--legs)', goal: 'Unterkörper & Stabilität',
+    warmup: ['5 Min Rudern sehr locker','Hüft- & Kniebeweglichkeit'],
+    exercises: [
+      { name: 'Kniebeugen (KH/Gerät)', schema: '4× 6–10' },
+      { name: 'Rumänisches Kreuzheben (KH)', schema: '3× 8–10' },
+      { name: 'Ausfallschritte', schema: '3× 10 je Bein' },
+      { name: 'Wadenheben (stehend, KH)', schema: '4× 15–20' },
+      { name: 'Plank', schema: '3× 30–60 Sek', note: 'Core' },
+      { name: 'Crunches', schema: '3× 12–15', note: 'Core' },
+    ]
+  },
+  3: { label: 'PAUSE', color: 'var(--muted)', rest: true },
+  4: {
+    label: 'OBERKÖRPER', color: 'var(--upper)', goal: 'Volumen / Technik',
+    warmup: ['5 Min Rudern locker'],
+    exercises: [
+      { name: 'Schrägbankdrücken (KH)', schema: '3× 10–12' },
+      { name: 'Rudern eng', schema: '3× 10–12' },
+      { name: 'Seitheben', schema: '4× 12–15' },
+      { name: 'Bizepscurls (Supersatz)', schema: '3× 12' },
+      { name: 'Trizepsdrücken (Supersatz)', schema: '3× 12' },
+    ]
+  },
+  5: {
+    label: 'OPTIONAL', color: 'var(--optional)', goal: 'Cardio oder leichte Beine',
+    warmup: [],
+    exercises: [
+      { name: 'Rudern (moderat)', schema: '20 Min' },
+      { name: 'Beinstrecker', schema: '3× 12' },
+      { name: 'Beinbeuger', schema: '3× 12' },
+      { name: 'Hip Thrusts', schema: '3× 10' },
+    ]
+  },
+  6: { label: 'PAUSE', color: 'var(--muted)', rest: true }
+};
+
+// Storage helpers
+function saveEntry(dateKey, exName, sets) {
+  const all = JSON.parse(localStorage.getItem('krafttracker') || '{}');
+  if (!all[dateKey]) all[dateKey] = {};
+  all[dateKey][exName] = sets;
+  localStorage.setItem('krafttracker', JSON.stringify(all));
+}
+function loadDay(dateKey) {
+  const all = JSON.parse(localStorage.getItem('krafttracker') || '{}');
+  return all[dateKey] || {};
+}
+function getAllEntries() {
+  return JSON.parse(localStorage.getItem('krafttracker') || '{}');
+}
+
+// ============================================================
+//  STATE
+// ============================================================
+let currentDay = new Date().getDay(); // 0=So,1=Mo,...6=Sa
+// convert JS day (0=So) to our index (0=Mo)
+function jsDayToIdx(d) { return d === 0 ? 6 : d - 1; }
+let selectedDayIdx = jsDayToIdx(currentDay);
+let selectedExFilter = null;
+
+// ============================================================
+//  TRAINING PAGE
+// ============================================================
+function buildDayStrip() {
+  const strip = document.getElementById('dayStrip');
+  strip.innerHTML = '';
+  DAYS.forEach((d, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'day-chip' + (i === selectedDayIdx ? ' active' : '') + (PLAN[i].rest ? ' rest' : '');
+    chip.textContent = d;
+    chip.onclick = () => { selectedDayIdx = i; buildDayStrip(); renderDay(); };
+    strip.appendChild(chip);
+  });
+}
+
+function todayKey(dayIdx) {
+  // Use today's date for the currently selected day approximation
+  // For simplicity: use actual calendar date of next occurrence of that weekday
+  const today = new Date();
+  const todayIdx = jsDayToIdx(today.getDay());
+  const diff = dayIdx - todayIdx;
+  const d = new Date(today);
+  d.setDate(d.getDate() + diff);
+  return d.toISOString().slice(0,10);
+}
+
+function renderDay() {
+  const content = document.getElementById('dayContent');
+  const day = PLAN[selectedDayIdx];
+  const dateKey = todayKey(selectedDayIdx);
+  const savedData = loadDay(dateKey);
+
+  if (day.rest) {
+    content.innerHTML = `<div class="rest-day"><div class="icon">😴</div><h2>Ruhetag</h2><p>Erholung ist Teil des Trainings.<br>Genieß den freien Tag!</p></div>`;
+    return;
+  }
+
+  let html = `<div class="day-header">
+    <div>
+      <div class="day-title">${DAY_NAMES[selectedDayIdx]}</div>
+      <span class="day-tag" style="background:${day.color}22;color:${day.color}">${day.label}</span>
+      <div class="day-goal">${day.goal}</div>
+    </div>
+    <div class="date-display">${new Date(dateKey + 'T12:00:00').toLocaleDateString('de-DE',{day:'2-digit',month:'short',year:'numeric'})}</div>
+  </div>`;
+
+  if (day.warmup && day.warmup.length) {
+    html += `<div class="warmup-card"><strong>⚡ Warm-Up</strong><ul>${day.warmup.map(w=>`<li>${w}</li>`).join('')}</ul></div>`;
+  }
+
+  day.exercises.forEach((ex, ei) => {
+    const exSets = savedData[ex.name] || [{ reps: '', weight: '' }];
+    html += `<div class="exercise-card" id="card-${ei}">
+      <div class="exercise-header">
+        <div class="ex-num">${ei+1}</div>
+        <div class="ex-info">
+          <div class="ex-name">${ex.name}</div>
+          <div class="ex-schema">${ex.schema}</div>
+          ${ex.note ? `<div class="ex-note">${ex.note}</div>` : ''}
+        </div>
+      </div>
+      <div class="sets-area">
+        <div class="sets-header"><div>Satz</div><div>Wdh.</div><div>Kg</div><div></div></div>
+        <div id="sets-${ei}">`;
+    exSets.forEach((s, si) => {
+      html += buildSetRow(ei, si, s.reps, s.weight);
+    });
+    html += `</div>
+        <button class="add-set-btn" onclick="addSet(${ei})">+ Satz hinzufügen</button>
+      </div>
+    </div>`;
+  });
+
+  html += `<div class="save-bar"><button class="save-btn" onclick="saveDay()">EINHEIT SPEICHERN</button></div>`;
+  content.innerHTML = html;
+}
+
+function buildSetRow(ei, si, reps='', weight='') {
+  return `<div class="set-row" id="setrow-${ei}-${si}">
+    <span class="set-label">S${si+1}</span>
+    <input class="set-input" type="number" inputmode="decimal" placeholder="—" value="${reps}" id="reps-${ei}-${si}">
+    <input class="set-input" type="number" inputmode="decimal" placeholder="—" value="${weight}" id="weight-${ei}-${si}">
+    <button class="del-set" onclick="delSet(${ei},${si})">×</button>
+  </div>`;
+}
+
+function addSet(ei) {
+  const container = document.getElementById(`sets-${ei}`);
+  const existing = container.querySelectorAll('.set-row').length;
+  const div = document.createElement('div');
+  div.innerHTML = buildSetRow(ei, existing);
+  container.appendChild(div.firstElementChild);
+  // renumber
+  renumberSets(ei);
+}
+
+function delSet(ei, si) {
+  const row = document.getElementById(`setrow-${ei}-${si}`);
+  if (row) row.remove();
+  renumberSets(ei);
+}
+
+function renumberSets(ei) {
+  const container = document.getElementById(`sets-${ei}`);
+  if (!container) return;
+  const rows = container.querySelectorAll('.set-row');
+  rows.forEach((row, idx) => {
+    row.id = `setrow-${ei}-${idx}`;
+    const label = row.querySelector('.set-label');
+    if (label) label.textContent = `S${idx+1}`;
+    const inputs = row.querySelectorAll('input');
+    if (inputs[0]) inputs[0].id = `reps-${ei}-${idx}`;
+    if (inputs[1]) inputs[1].id = `weight-${ei}-${idx}`;
+    const btn = row.querySelector('button');
+    if (btn) btn.setAttribute('onclick', `delSet(${ei},${idx})`);
+  });
+}
+
+function saveDay() {
+  const day = PLAN[selectedDayIdx];
+  const dateKey = todayKey(selectedDayIdx);
+  if (day.rest) return;
+
+  day.exercises.forEach((ex, ei) => {
+    const container = document.getElementById(`sets-${ei}`);
+    if (!container) return;
+    const rows = container.querySelectorAll('.set-row');
+    const sets = [];
+    rows.forEach((row, si) => {
+      const reps = (document.getElementById(`reps-${ei}-${si}`)?.value || '').trim();
+      const weight = (document.getElementById(`weight-${ei}-${si}`)?.value || '').trim();
+      if (reps || weight) sets.push({ reps, weight });
+    });
+    if (sets.length) saveEntry(dateKey, ex.name, sets);
+  });
+
+  showToast('✓ Einheit gespeichert!');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ============================================================
+//  AUSWERTUNG PAGE
+// ============================================================
+function getAllExercises() {
+  const all = new Set();
+  Object.values(PLAN).forEach(d => { if (!d.rest && d.exercises) d.exercises.forEach(e => all.add(e.name)); });
+  return [...all];
+}
+
+function renderAuswertung() {
+  const all = getAllEntries();
+  const dates = Object.keys(all).sort();
+
+  // Stats
+  let totalSessions = dates.length;
+  let totalSets = 0;
+  let maxWeight = 0;
+  dates.forEach(d => {
+    Object.values(all[d]).forEach(sets => {
+      sets.forEach(s => {
+        totalSets++;
+        const w = parseFloat(s.weight);
+        if (!isNaN(w) && w > maxWeight) maxWeight = w;
+      });
+    });
+  });
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${totalSessions}</div><div class="stat-label">Einheiten</div></div>
+    <div class="stat-card"><div class="stat-val">${totalSets}</div><div class="stat-label">Sätze gesamt</div></div>
+    <div class="stat-card"><div class="stat-val">${maxWeight || '—'}</div><div class="stat-label">Max. Kg</div></div>
+  `;
+
+  // Exercise filter buttons
+  const exNames = getAllExercises();
+  if (!selectedExFilter) selectedExFilter = exNames[0] || null;
+  const row = document.getElementById('exFilterRow');
+  row.innerHTML = exNames.map(name =>
+    `<button class="ex-filter-btn ${name===selectedExFilter?'active':''}" onclick="selectEx('${name.replace(/'/g,"\\'")}');renderAuswertung()">${name}</button>`
+  ).join('');
+
+  // Chart
+  renderExerciseChart(selectedExFilter, all);
+}
+
+function selectEx(name) { selectedExFilter = name; }
+
+function renderExerciseChart(exName, all) {
+  const area = document.getElementById('chartArea');
+  if (!exName) { area.innerHTML = '<div class="no-data">Kein Eintrag vorhanden.</div>'; return; }
+
+  // collect data points
+  const points = [];
+  Object.keys(all).sort().forEach(date => {
+    if (all[date][exName]) {
+      all[date][exName].forEach(s => {
+        const w = parseFloat(s.weight);
+        const r = parseFloat(s.reps);
+        if (!isNaN(w) && w > 0) points.push({ date, weight: w, reps: r || 0 });
+      });
+    }
+  });
+
+  area.innerHTML = `
+    <div class="chart-wrap">
+      <div class="chart-title">${exName} <span>Gewichtsverlauf (kg)</span></div>
+      <div class="chart-area"><canvas id="myChart"></canvas></div>
+    </div>
+    <div class="section-title">VERLAUF</div>
+    <div class="history-list" id="historyList"></div>
+  `;
+
+  // History list
+  const histEl = document.getElementById('historyList');
+  if (!points.length) {
+    histEl.innerHTML = '<div class="no-data"><div class="icon">📋</div><p>Noch keine Einträge für diese Übung.<br>Trage dein erstes Training ein!</p></div>';
+  } else {
+    histEl.innerHTML = [...points].reverse().slice(0,20).map(p =>
+      `<div class="history-entry">
+        <div><div class="history-val">${p.weight} kg</div><div class="history-detail">${p.reps ? p.reps+' Wdh.' : ''}</div></div>
+        <div class="history-date">${new Date(p.date+'T12:00:00').toLocaleDateString('de-DE',{day:'2-digit',month:'short',year:'numeric'})}</div>
+      </div>`
+    ).join('');
+  }
+
+  // Mini chart (pure canvas, no lib)
+  if (points.length >= 2) {
+    setTimeout(() => drawChart(points), 50);
+  } else if (points.length === 1) {
+    const canvas = document.getElementById('myChart');
+    const ctx = canvas.getContext('2d');
+    canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
+    ctx.fillStyle = '#888'; ctx.font = '13px DM Sans'; ctx.textAlign = 'center';
+    ctx.fillText('Mindestens 2 Einträge für einen Verlauf nötig', canvas.width/2, canvas.height/2);
+  }
+}
+
+function drawChart(points) {
+  const canvas = document.getElementById('myChart');
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const weights = points.map(p => p.weight);
+  const minW = Math.min(...weights) * 0.95;
+  const maxW = Math.max(...weights) * 1.05;
+  const pad = { top: 10, right: 16, bottom: 28, left: 36 };
+  const cW = W - pad.left - pad.right;
+  const cH = H - pad.top - pad.bottom;
+
+  const xPos = i => pad.left + (i / (points.length - 1)) * cW;
+  const yPos = w => pad.top + cH - ((w - minW) / (maxW - minW || 1)) * cH;
+
+  // Grid lines
+  ctx.strokeStyle = '#2e2e2e'; ctx.lineWidth = 1;
+  for (let g = 0; g <= 4; g++) {
+    const y = pad.top + (g / 4) * cH;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + cW, y); ctx.stroke();
+    const val = maxW - (g / 4) * (maxW - minW);
+    ctx.fillStyle = '#666'; ctx.font = `10px DM Sans`; ctx.textAlign = 'right';
+    ctx.fillText(Math.round(val), pad.left - 4, y + 4);
+  }
+
+  // Area fill
+  const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + cH);
+  grad.addColorStop(0, 'rgba(232,255,71,0.3)');
+  grad.addColorStop(1, 'rgba(232,255,71,0)');
+  ctx.beginPath();
+  ctx.moveTo(xPos(0), yPos(points[0].weight));
+  points.forEach((p, i) => { if (i > 0) ctx.lineTo(xPos(i), yPos(p.weight)); });
+  ctx.lineTo(xPos(points.length - 1), pad.top + cH);
+  ctx.lineTo(xPos(0), pad.top + cH);
+  ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  ctx.moveTo(xPos(0), yPos(points[0].weight));
+  points.forEach((p, i) => { if (i > 0) ctx.lineTo(xPos(i), yPos(p.weight)); });
+  ctx.strokeStyle = '#e8ff47'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+
+  // Dots
+  points.forEach((p, i) => {
+    ctx.beginPath();
+    ctx.arc(xPos(i), yPos(p.weight), 4, 0, Math.PI*2);
+    ctx.fillStyle = '#e8ff47'; ctx.fill();
+    ctx.strokeStyle = '#0f0f0f'; ctx.lineWidth = 2; ctx.stroke();
+  });
+
+  // X labels (first & last)
+  ctx.fillStyle = '#666'; ctx.font = '10px DM Sans'; ctx.textAlign = 'center';
+  const fmt = d => new Date(d+'T12:00:00').toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
+  ctx.fillText(fmt(points[0].date), xPos(0), H - 4);
+  if (points.length > 1) ctx.fillText(fmt(points[points.length-1].date), xPos(points.length-1), H - 4);
+}
+
+// ============================================================
+//  NAV
+// ============================================================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'auswertung') renderAuswertung();
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+document.getElementById('headerDate').textContent = new Date().toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'short'});
+buildDayStrip();
+renderDay();
+</script>
+</body>
+</html>
